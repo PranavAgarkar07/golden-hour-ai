@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoldenHour AI - Prototype Application</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    
+    <style>
+        :root {
+            --bg-body: #0a0b10;
+            --bg-sidebar: #13151c;
+            --bg-panel: rgba(25, 28, 36, 0.85);
+            --border: #2c2f3a;
+            --primary-red: #E63946;
+            --primary-red-glow: rgba(230, 57, 70, 0.4);
+            --primary-blue: #457B9D;
+            --blue-light: #A8DADC;
+            --text-main: #f8f9fa;
+            --text-muted: #8d99ae;
+            --green: #2a9d8f;
+            --amber: #f4a261;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- Layout --- */
+        .sidebar {
+            width: 260px;
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+        }
+
+        .logo-area {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border);
+            font-weight: 700;
+            font-size: 1.25rem;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .pulse-dot {
+            width: 8px; height: 8px; background: var(--primary-red); border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 var(--primary-red-glow); }
+            70% { box-shadow: 0 0 0 10px rgba(230,57,70,0); }
+            100% { box-shadow: 0 0 0 0 rgba(230,57,70,0); }
+        }
+
+        .nav-menu {
+            display: flex;
+            flex-direction: column;
+            padding: 1rem 0;
+            flex-grow: 1;
+        }
+
+        .nav-item {
+            padding: 1rem 1.5rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-left: 3px solid transparent;
+        }
+
+        .nav-item:hover {
+            background-color: rgba(255,255,255,0.03);
+            color: var(--text-main);
+        }
+
+        .nav-item.active {
+            background-color: rgba(69, 123, 157, 0.1);
+            color: var(--blue-light);
+            border-left-color: var(--primary-blue);
+        }
+
+        .main-content {
+            flex-grow: 1;
+            position: relative;
+        }
+
+        .view {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            visibility: hidden;
+            opacity: 0;
+            transition: opacity 0.3s;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        .view.active {
+            visibility: visible;
+            opacity: 1;
+            z-index: 10;
+        }
+
+        /* --- Dispatcher View --- */
+        #view-dispatcher {
+            padding: 0; /* Map fills screen */
+            overflow: hidden;
+        }
+        
+        #map {
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .command-panel {
+            position: absolute;
+            top: 2rem; right: 2rem;
+            width: 360px;
+            background: var(--bg-panel);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.5rem;
+            z-index: 400;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            max-height: calc(100vh - 4rem);
+        }
+
+        .panel-header h2 { font-size: 1.1rem; color: var(--text-main); margin-bottom: 0.25rem; }
+        .panel-header p { font-size: 0.85rem; color: var(--text-muted); }
+
+        .btn {
+            padding: 1rem;
+            border: none; border-radius: 4px;
+            font-family: 'DM Sans', sans-serif;
+            font-weight: 700; cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase; letter-spacing: 1px;
+            font-size: 0.9rem;
+            width: 100%;
+        }
+
+        .btn-danger {
+            background-color: var(--primary-red); color: #fff;
+            box-shadow: 0 4px 15px rgba(230, 57, 70, 0.3);
+        }
+        
+        .btn-danger:hover {
+            background-color: #c92a36;
+            box-shadow: 0 6px 20px rgba(230, 57, 70, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-main);
+            padding: 0.5rem 1rem;
+            font-size: 0.8rem;
+        }
+        .btn-outline:hover { background-color: rgba(255,255,255,0.05); }
+
+        .log-container {
+            flex-grow: 1;
+            background: #0f1115;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 1rem;
+            overflow-y: auto;
+            min-height: 200px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .log-entry { color: var(--text-muted); animation: fadeIn 0.3s; }
+        .log-entry.warn { color: var(--amber); }
+        .log-entry.error { color: var(--primary-red); font-weight: 700; }
+        .log-entry.success { color: var(--green); }
+        .log-time { opacity: 0.5; margin-right: 5px; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateX(-5px); } to { opacity: 1; transform: translateX(0); } }
+
+        /* --- Driver View --- */
+        .mobile-wrapper {
+            width: 375px; height: 812px;
+            margin: 0 auto;
+            background: #000;
+            border: 12px solid #222;
+            border-radius: 40px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+            display: flex; flex-direction: column;
+        }
+        
+        .mobile-header {
+            background: #111; padding: 3rem 1.5rem 1.5rem 1.5rem;
+            border-bottom: 1px solid #333;
+            text-align: center;
+        }
+        .mobile-header h3 { font-size: 1rem; color: var(--text-muted); }
+        .mobile-header h1 { font-size: 1.5rem; color: var(--text-main); margin-top: 0.25rem; }
+
+        .driver-content {
+            flex-grow: 1; padding: 1.5rem; background: #0a0a0a;
+            display: flex; flex-direction: column; gap: 1rem;
+        }
+
+        .driver-card {
+            background: #151515; border: 1px solid #222;
+            border-radius: 12px; padding: 1.5rem;
+            text-align: center;
+        }
+        
+        .driver-card.alert { border-color: var(--primary-red); background: rgba(230,57,70,0.05); }
+
+        .driver-status { font-size: 0.9rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.5rem; }
+        .driver-eta { font-size: 3rem; font-family: 'Bebas Neue', sans-serif; color: var(--primary-red); line-height: 1; margin: 0.5rem 0; }
+        
+        .patient-details {
+            text-align: left; margin-top: 1rem;
+            font-size: 0.9rem; color: var(--text-main);
+        }
+        .patient-details p { margin-bottom: 0.5rem; display: flex; justify-content: space-between; border-bottom: 1px dashed #333; padding-bottom: 0.25rem; }
+        .patient-details span { color: var(--text-muted); }
+
+        /* --- Hospital Admin View --- */
+        .admin-header { margin-bottom: 2rem; }
+        .admin-header h1 { font-size: 2rem; margin-bottom: 0.5rem; }
+        .admin-header p { color: var(--text-muted); }
+
+        .hospital-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+        }
+
+        .hospital-card {
+            background: var(--bg-sidebar); border: 1px solid var(--border);
+            border-radius: 8px; padding: 2rem; display: flex; flex-direction: column; gap: 1.5rem;
+        }
+
+        .h-card-top { display: flex; justify-content: space-between; align-items: flex-start; }
+        .h-card-top h3 { font-size: 1.25rem; }
+        .h-card-top p { color: var(--text-muted); font-size: 0.9rem; font-family: 'JetBrains Mono', monospace; margin-top: 0.25rem; }
+
+        .bed-counter { display: flex; align-items: center; gap: 1rem; background: #000; padding: 0.5rem; border-radius: 8px; border: 1px solid #222;}
+        .bed-btn { background: #222; border: none; color: #fff; width: 40px; height: 40px; border-radius: 4px; font-size: 1.2rem; cursor: pointer; transition: background 0.2s;}
+        .bed-btn:hover { background: #333; }
+        .bed-count { font-size: 2rem; font-family: 'JetBrains Mono', monospace; font-weight: 700; width: 60px; text-align: center; color: var(--green); }
+        .bed-count.low { color: var(--primary-red); }
+
+        .incoming-list { margin-top: 1rem; border-top: 1px solid var(--border); padding-top: 1rem; }
+        .incoming-list h4 { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 1px; }
+        .incoming-item { background: rgba(255,255,255,0.03); border: 1px dashed var(--border); padding: 1rem; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+        .incoming-item .tag { background: rgba(230,57,70,0.1); color: var(--primary-red); padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.8rem; font-weight: 700; }
+
+        /* --- Architecture View --- */
+        .arch-container { background: var(--bg-sidebar); border: 1px solid var(--border); border-radius: 8px; padding: 3rem; text-align: center; max-width: 900px; margin: 0 auto; }
+        .arch-container h2 { margin-bottom: 3rem; font-size: 2rem; }
+        .arch-flow { display: flex; flex-direction: column; gap: 2rem; align-items: center; }
+        .arch-row { display: flex; gap: 2rem; justify-content: center; width: 100%; }
+        .arch-box { padding: 1.5rem 2rem; border: 1px solid var(--border); background: #0f1115; border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; width: 250px; }
+        .arch-box.highlight { border-color: var(--primary-blue); background: rgba(69, 123, 157, 0.1); }
+        .arch-arrow { color: var(--text-muted); }
+
+        /* Custom Leaflet Map Dark Theme Overrides */
+        .leaflet-container { background: #0a0b10 !important; font-family: 'DM Sans', sans-serif; }
+        .leaflet-popup-content-wrapper { background: var(--bg-panel); color: var(--text-main); border: 1px solid var(--border); border-radius: 4px; }
+        .leaflet-popup-tip { background: var(--bg-panel); border: 1px solid var(--border); }
+        /* Custom marker styles injected via divIcon */
+        .marker-amb { background: var(--primary-blue); color: #fff; border-radius: 50%; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; font-weight: bold; border: 2px solid #fff; box-shadow: 0 0 10px rgba(0,0,0,0.5); }
+        .marker-hosp { background: var(--green); color: #fff; width: 30px; height: 30px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-weight: bold; border: 2px solid #fff; }
+        .marker-inc { background: var(--primary-red); width: 24px; height: 24px; border-radius: 50%; border: 3px solid #fff; animation: markerPulse 1.5s infinite; }
+        @keyframes markerPulse { 0% { box-shadow: 0 0 0 0 var(--primary-red-glow); } 70% { box-shadow: 0 0 0 15px rgba(230,57,70,0); } 100% { box-shadow: 0 0 0 0 rgba(230,57,70,0); } }
+
+        /* ── Alert Flash Overlay ── */
+        #alert-overlay {
+            display: none;
+            position: fixed; inset: 0; z-index: 9999;
+            pointer-events: none;
+            align-items: center; justify-content: center;
+        }
+        #alert-overlay.show {
+            display: flex;
+            animation: alertFlash 4s ease-out forwards;
+        }
+        .alert-card {
+            background: rgba(10,8,8,0.92);
+            border: 2px solid var(--primary-red);
+            border-radius: 12px;
+            padding: 2.5rem 3rem;
+            text-align: center;
+            box-shadow: 0 0 60px rgba(230,57,70,0.7), 0 0 120px rgba(230,57,70,0.3);
+            animation: alertCard 4s ease-out forwards;
+            max-width: 440px;
+        }
+        .alert-icon { font-size: 2.5rem; margin-bottom: 0.5rem; animation: pulseIcon 0.5s ease infinite alternate; display: block; }
+        .alert-title { color: var(--primary-red); font-weight: 800; font-size: 1.4rem; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 0.5rem; }
+        .alert-id { font-family: 'JetBrains Mono', monospace; color: #aaa; font-size: 0.9rem; }
+        .alert-conf { margin-top:1rem; background: rgba(230,57,70,0.12); border:1px solid rgba(230,57,70,0.3); border-radius:8px; padding:0.75rem 1.25rem; }
+        .alert-amb { margin-top:0.75rem; color: var(--green); font-weight:700; font-size:0.95rem; }
+        @keyframes alertFlash {
+            0%   { background: rgba(230, 57, 70, 0.25); }
+            15%  { background: rgba(230, 57, 70, 0.08); }
+            30%  { background: rgba(230, 57, 70, 0.18); }
+            60%  { background: rgba(230, 57, 70, 0.05); }
+            100% { background: transparent; opacity: 0; }
+        }
+        @keyframes alertCard {
+            0%   { opacity: 0; transform: scale(0.9) translateY(-20px); }
+            10%  { opacity: 1; transform: scale(1.03) translateY(0); }
+            20%  { transform: scale(1); }
+            80%  { opacity: 1; }
+            100% { opacity: 0; transform: scale(0.95) translateY(10px); }
+        }
+        @keyframes pulseIcon { from { transform: scale(1); } to { transform: scale(1.15); } }
+
+        /* ── Dispatch Card ── */
+        .dispatch-card {
+            background: rgba(42,157,143,0.07);
+            border: 1px solid rgba(42,157,143,0.4);
+            border-radius: 8px;
+            padding: 1rem;
+            display: none;
+        }
+        .dispatch-card.visible { display: block; }
+        .dispatch-label { font-size: 0.75rem; color: var(--green); font-weight: 700; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 0.5rem; }
+        .dispatch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; font-size: 0.85rem; }
+        .dispatch-key { color: #8d99ae; font-size: 0.8rem; }
+        .dispatch-val { font-weight: 700; }
+
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+        <div class="logo-area">
+            GoldenHour AI <span class="pulse-dot"></span>
+        </div>
+        <nav class="nav-menu">
+            <div class="nav-item active" onclick="switchView('view-dispatcher', this)">
+                📍 Emergency Dispatcher
+            </div>
+            <div class="nav-item" onclick="switchView('view-driver', this)">
+                🚑 Ambulance Driver App
+            </div>
+            <div class="nav-item" onclick="switchView('view-hospital', this)">
+                🏥 Hospital Admin
+            </div>
+            <div class="nav-item" onclick="switchView('view-architecture', this)">
+                ⚙️ System Architecture
+            </div>
+        </nav>
+        <div style="padding: 1.5rem; border-top: 1px solid #2c2f3a; color: #8d99ae; font-size: 0.8rem; font-family: 'JetBrains Mono', monospace;">
+            STATUS: ONLINE <br>
+            VERSION: 1.0.0-beta
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        
+        <!-- View 1: Dispatcher (Map) -->
+        <div id="view-dispatcher" class="view active">
+            <div id="map"></div>
+            
+            <div class="command-panel">
+                <div class="panel-header">
+                    <h2>Command Center</h2>
+                    <p>Live smart city tracking grid</p>
+                </div>
+                
+                <button class="btn btn-danger" onclick="simulateAccident()">⚠️ Simulate AI Detection</button>
+
+                <!-- Dispatch Card (shown after detection) -->
+                <div class="dispatch-card" id="dispatch-card">
+                    <div class="dispatch-label">✅ Resources Dispatched</div>
+                    <div class="dispatch-grid">
+                        <div>
+                            <div class="dispatch-key">Unit</div>
+                            <div class="dispatch-val" id="dc-amb" style="color:#f4a261;">—</div>
+                        </div>
+                        <div>
+                            <div class="dispatch-key">ETA to Scene</div>
+                            <div class="dispatch-val" id="dc-eta" style="color:#E63946;font-size:1.1rem;">—</div>
+                        </div>
+                        <div style="grid-column:1/-1">
+                            <div class="dispatch-key">Routing to</div>
+                            <div class="dispatch-val" id="dc-hosp" style="color:#A8DADC;">—</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                    <h3 style="font-size: 0.9rem; color: var(--text-muted); text-transform: uppercase;">System Event Log</h3>
+                    <button class="btn-outline" onclick="clearLogs()">Clear</button>
+                </div>
+                
+                <div class="log-container" id="event-log">
+                    <div class="log-entry"><span class="log-time">[Init]</span> System loaded. Awaiting sensor data...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- View 2: Driver -->
+        <div id="view-driver" class="view">
+            <div class="mobile-wrapper">
+                <div class="mobile-header">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                        <h3>AMB-01 TERMINAL</h3>
+                        <div style="background: rgba(244, 162, 97, 0.2); border: 1px solid var(--amber); color: var(--amber); padding: 0.25rem 0.6rem; border-radius: 20px; font-size: 0.8rem; font-weight: bold; box-shadow: 0 0 10px rgba(244, 162, 97, 0.2);">
+                            ⭐ <span id="driver-credits">0</span> Credits
+                        </div>
+                    </div>
+                    <h1 id="driver-app-status">IDLE</h1>
+                </div>
+                <div class="driver-content" id="driver-app-content">
+                    <div class="driver-card" style="margin-top: auto; margin-bottom: auto;">
+                        <p style="color: var(--text-muted); font-size: 0.9rem;">Awaiting Central Dispatch...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- View 3: Hospital -->
+        <div id="view-hospital" class="view">
+            <div style="max-width: 1000px; margin: 0 auto;">
+                <div class="admin-header">
+                    <h1>Hospital Administration</h1>
+                    <p>Real-time ER Trauma Bed Capacity Management</p>
+                </div>
+                
+                <div class="hospital-grid" id="hospital-grid-container">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- View 4: Architecture -->
+        <div id="view-architecture" class="view">
+            <div class="arch-container">
+                <h2>How It Works</h2>
+                <div class="arch-flow">
+                    <div class="arch-row">
+                        <div class="arch-box">📍 Smart City CCTV & Traffic Sensors</div>
+                    </div>
+                    <div class="arch-arrow">⬇️ Real-time video stream</div>
+                    <div class="arch-row">
+                        <div class="arch-box highlight">🧠 YOLOv8 Edge AI Model<br><span style="font-size:0.75rem; color:#888;">Detects Collision & Severity</span></div>
+                    </div>
+                    <div class="arch-arrow">⬇️ 94% Confidence Alert</div>
+                    <div class="arch-row">
+                        <div class="arch-box highlight">⚙️ Main API Agent (Dispatcher)<br><span style="font-size:0.75rem; color:#888;">Runs Dijkstra routing algorithm</span></div>
+                    </div>
+                    <div class="arch-arrow">⬇️ Dispatch & Route</div>
+                    <div class="arch-row">
+                        <div class="arch-box">🚑 Nearest Ambulance</div>
+                        <div class="arch-box">🏥 Nearest Available Hospital</div>
+                    </div>
+                </div>
+                <p style="margin-top: 3rem; color: var(--text-muted); font-style: italic;">"Every Second Matters - AI Can Save Lives"</p>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Emergency Flash Overlay -->
+    <div id="alert-overlay">
+        <div class="alert-card">
+            <span class="alert-icon">🚨</span>
+            <div class="alert-title">Accident Detected</div>
+            <div class="alert-id" id="alert-inc-id">INC-000</div>
+            <div class="alert-conf">
+                <span style="color:#f8f9fa;font-weight:600;">Confidence: </span>
+                <span id="alert-conf-val" style="color:#E63946;font-weight:800;font-size:1.1rem;">94%</span>
+            </div>
+            <div class="alert-amb" id="alert-amb-txt"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- State Management ---
+        const LAT_CENTER = 34.0522;
+        const LNG_CENTER = -118.2437;
+        let map;
+        let incidentCounter = 1;
+
+        // Entities arrays
+        let ambulances = [
+            { id: 'AMB-01', lat: 34.045, lng: -118.250, status: 'Idle', marker: null },
+            { id: 'AMB-02', lat: 34.060, lng: -118.230, status: 'Idle', marker: null },
+            { id: 'AMB-03', lat: 34.055, lng: -118.270, status: 'Idle', marker: null }
+        ];
+
+        let hospitals = [
+            { id: 'H-01', name: 'GoldenHour Trauma Center', lat: 34.048, lng: -118.265, beds: 3, marker: null, incoming: [] },
+            { id: 'H-02', name: 'City General Medical', lat: 34.070, lng: -118.235, beds: 0, marker: null, incoming: [] }
+        ];
+
+        let incidents = [];
+        let polylines = [];
+
+        // --- Utils ---
+        function getTimeStr() {
+            const now = new Date();
+            return `[${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}]`;
+        }
+
+        function calculateDistance(lat1, lng1, lat2, lng2) {
+            return Math.sqrt(Math.pow(lat1 - lat2, 2) + Math.pow(lng1 - lng2, 2));
+        }
+
+        function calcETA(lat1, lng1, lat2, lng2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLng = (lng2 - lng1) * Math.PI / 180;
+            const a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+            const dist = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return Math.max(1, Math.round((dist / 60) * 60));
+        }
+
+        async function fetchOSRMRoute(start, end) {
+            try {
+                const url = `https://router.project-osrm.org/route/v1/driving/${start[1]},${start[0]};${end[1]},${end[0]}?overview=full&geometries=geojson`;
+                const resp = await fetch(url);
+                const data = await resp.json();
+                if (data.code === 'Ok') {
+                    return data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+                }
+            } catch(e) { console.warn('OSRM fallback', e); }
+            return [start, end];
+        }
+
+        function showAlertOverlay(incId, confidence, ambId, eta) {
+            const overlay = document.getElementById('alert-overlay');
+            document.getElementById('alert-inc-id').textContent = incId;
+            document.getElementById('alert-conf-val').textContent = Math.round(confidence * 100) + '%';
+            document.getElementById('alert-amb-txt').textContent = ambId
+                ? `✅ ${ambId} dispatched — ETA ${eta} min` : '';
+            overlay.classList.remove('show');
+            void overlay.offsetWidth; // force reflow to restart animation
+            overlay.classList.add('show');
+            setTimeout(() => overlay.classList.remove('show'), 4200);
+        }
+
+        function showDispatchCard(ambId, eta, hospName) {
+            document.getElementById('dc-amb').textContent = ambId || '—';
+            document.getElementById('dc-eta').textContent = eta ? eta + ' min' : '—';
+            document.getElementById('dc-hosp').textContent = '🏥 ' + (hospName || '—');
+            document.getElementById('dispatch-card').classList.add('visible');
+        }
+
+        // --- View Switching ---
+        function switchView(viewId, element) {
+            // Update Menu Active State
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+
+            // Toggle Views
+            document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+
+            // Leaflet map fix on unhide
+            if(viewId === 'view-dispatcher' && map) {
+                setTimeout(() => map.invalidateSize(), 150);
+            }
+        }
+
+        // --- Initialization ---
+        function initMap() {
+            map = L.map('map', { zoomControl: false }).setView([LAT_CENTER, LNG_CENTER], 13);
+            L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+            // Dark Matter Tile Layer
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OSM</a> contributors &copy; <a href="https://carto.com/">CARTO</a>',
+                subdomains: 'abcd',
+                maxZoom: 20
+            }).addTo(map);
+
+            renderMarkers();
+            renderHospitalAdmin();
+        }
+
+        function renderMarkers() {
+            // Clear old non-incident markers
+            ambulances.forEach(a => { if(a.marker) map.removeLayer(a.marker); });
+            hospitals.forEach(h => { if(h.marker) map.removeLayer(h.marker); });
+
+            // Create Icons
+            const createIcon = (className, html) => L.divIcon({ className, html });
+
+            // Render Hospitals
+            hospitals.forEach(h => {
+                const iconClass = h.beds > 0 ? 'marker-hosp' : 'marker-hosp'; // Add logic if empty
+                const bg = h.beds > 0 ? '#2a9d8f' : '#E63946';
+                const icon = L.divIcon({
+                    className: '',
+                    html: `<div style="background:${bg}; color:#fff; width:30px; height:30px; border-radius:4px; display:flex; align-items:center; justify-content:center; font-weight:bold; border:2px solid #fff;">H</div>`,
+                    iconSize: [30, 30]
+                });
+                h.marker = L.marker([h.lat, h.lng], {icon}).addTo(map).bindPopup(`<b>${h.name}</b><br>Available Beds: ${h.beds}`);
+            });
+
+            // Render Ambulances
+            ambulances.forEach(a => {
+                const bg = a.status === 'Idle' ? '#457B9D' : '#f4a261';
+                const icon = L.divIcon({
+                    className: '',
+                    html: `<div style="background:${bg}; color:#fff; width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:bold; border:2px solid #fff; box-shadow: 0 0 10px rgba(0,0,0,0.5); font-size:0.7rem;">A</div>`,
+                    iconSize: [30, 30]
+                });
+                a.marker = L.marker([a.lat, a.lng], {icon}).addTo(map).bindPopup(`<b>${a.id}</b><br>Status: ${a.status}`);
+            });
+        }
+
+        // --- Core Simulation Logic ---
+        function simulateAccident() {
+            logEvent("Simulation Triggered: Running CCTV AI Check...", "info");
+            
+            setTimeout(() => {
+                const lat = LAT_CENTER + (Math.random() - 0.5) * 0.06;
+                const lng = LNG_CENTER + (Math.random() - 0.5) * 0.06;
+                const incId = `INC-${incidentCounter.toString().padStart(3,'0')}`;
+                const confidence = 0.88 + Math.random() * 0.1; // 88-98%
+                incidentCounter++;
+
+                logEvent(`🚨 [ALERT] ${incId} — AI Confidence: ${Math.round(confidence*100)}%`, "error");
+
+                // Render Incident on Map
+                const incIcon = L.divIcon({ className: 'marker-inc', iconSize: [24,24] });
+                const marker = L.marker([lat, lng], {icon: incIcon}).addTo(map)
+                    .bindPopup(`<b>${incId}</b><br>Confidence: ${Math.round(confidence*100)}%`);
+                
+                const incident = { id: incId, lat, lng, marker, ambulance: null, hospital: null, confidence };
+                incidents.push(incident);
+
+                // Center Map with animation
+                map.flyTo([lat, lng], 14, { duration: 1.5 });
+
+                // Show flash overlay immediately
+                showAlertOverlay(incId, confidence, null, null);
+
+                setTimeout(() => dispatchResources(incident), 1000);
+            }, 800);
+        }
+
+        function dispatchResources(incident) {
+            logEvent(`Locating nearest available resources for ${incident.id}...`, "warn");
+
+            // 1. Find nearest Idle Ambulance
+            const idleAmbs = ambulances.filter(a => a.status === 'Idle');
+            if (idleAmbs.length === 0) {
+                logEvent(`CRITICAL FAILURE: No idle ambulances available for ${incident.id}!`, "error");
+                return;
+            }
+
+            idleAmbs.sort((a,b) => calculateDistance(a.lat, a.lng, incident.lat, incident.lng) - calculateDistance(b.lat, b.lng, incident.lat, incident.lng));
+            const nearestAmb = idleAmbs[0];
+            
+            // 2. Find nearest Hospital with beds > 0
+            const availHosps = hospitals.filter(h => h.beds > 0);
+            if (availHosps.length === 0) {
+                logEvent(`CRITICAL FAILURE: No hospital beds available in the city!`, "error");
+                return;
+            }
+
+            availHosps.sort((a,b) => calculateDistance(a.lat, a.lng, incident.lat, incident.lng) - calculateDistance(b.lat, b.lng, incident.lat, incident.lng));
+            const nearestHosp = availHosps[0];
+
+            // 3. Execute Dispatch State Update
+            setTimeout(() => {
+                const eta = calcETA(nearestAmb.lat, nearestAmb.lng, incident.lat, incident.lng);
+                nearestAmb.status = `En-route to ${incident.id}`;
+                incident.ambulance = nearestAmb.id;
+                
+                nearestHosp.beds -= 1;
+                nearestHosp.incoming.push({ incidentId: incident.id, ambId: nearestAmb.id, eta: `${eta} min` });
+                incident.hospital = nearestHosp.id;
+
+                logEvent(`🚑 Dispatched ${nearestAmb.id} → ETA ${eta} min`, "success");
+                logEvent(`🏥 Reserved 1 bed at ${nearestHosp.name}`, "success");
+
+                // Show dispatch card
+                showDispatchCard(nearestAmb.id, eta, nearestHosp.name);
+
+                // 4. Draw Real Road Route
+                drawRoute(nearestAmb, incident, nearestHosp);
+                
+                // 5. Update UI Views
+                renderMarkers();
+                renderHospitalAdmin();
+                renderDriverApp(nearestAmb, incident, nearestHosp);
+
+            }, 800);
+        }
+
+        async function drawRoute(ambulance, incident, hospital) {
+            // Leg 1: Ambulance → Incident (Red, real road)
+            const leg1Coords = await fetchOSRMRoute(
+                [ambulance.lat, ambulance.lng],
+                [incident.lat, incident.lng]
+            );
+            const leg1 = L.polyline(leg1Coords, {
+                color: '#E63946', weight: 5, opacity: 0.9,
+                dashArray: '10, 8', lineCap: 'round'
+            }).addTo(map);
+            polylines.push(leg1);
+
+            // Leg 2: Incident → Hospital (Blue, real road)
+            const leg2Coords = await fetchOSRMRoute(
+                [incident.lat, incident.lng],
+                [hospital.lat, hospital.lng]
+            );
+            const leg2 = L.polyline(leg2Coords, {
+                color: '#457B9D', weight: 5, opacity: 0.9,
+                dashArray: '10, 8', lineCap: 'round'
+            }).addTo(map);
+            polylines.push(leg2);
+        }
+
+        // --- Logging ---
+        function logEvent(msg, type = "info") {
+            const logBox = document.getElementById('event-log');
+            const div = document.createElement('div');
+            div.className = `log-entry ${type}`;
+            div.innerHTML = `<span class="log-time">${getTimeStr()}</span> ${msg}`;
+            logBox.appendChild(div);
+            logBox.scrollTop = logBox.scrollHeight;
+        }
+
+        function clearLogs() {
+            document.getElementById('event-log').innerHTML = '';
+        }
+
+        // --- Driver App Dashboard UI ---
+        let currentDriverAssignment = null;
+        let driverCredits = 0;
+
+        function renderDriverApp(ambulance, incident, hospital) {
+            currentDriverAssignment = { ambulance, incident, hospital, state: 'DISPATCHED' };
+            updateDriverUI();
+        }
+
+        function updateDriverUI() {
+            if(!currentDriverAssignment) return;
+            const { ambulance, incident, hospital, state } = currentDriverAssignment;
+            const content = document.getElementById('driver-app-content');
+            const statusIndicator = document.getElementById('driver-app-status');
+
+            if(state === 'DISPATCHED') {
+                statusIndicator.innerText = "NEW DISPATCH";
+                statusIndicator.style.color = "var(--primary-red)";
+                content.innerHTML = `
+                    <div class="driver-card alert">
+                        <div class="driver-status">🚨 CRITICAL INCIDENT</div>
+                        <h2>${incident.id}</h2>
+                        <h1 class="driver-eta">04:12</h1>
+                        <p style="color: var(--text-muted); font-size: 0.85rem;">Estimated Time of Arrival to Scene</p>
+                    </div>
+                    
+                    <div class="driver-card">
+                        <h3 style="margin-bottom: 0.5rem; text-align: left;">Incident Details</h3>
+                        <div class="patient-details">
+                            <p><span>Unit:</span> ${ambulance.id}</p>
+                            <p><span>Severity:</span> 94% (Severe)</p>
+                            <p><span>Location:</span> Hwy 42, Segment B</p>
+                            <p><span>Drop-off Hosp:</span> ${hospital.name}</p>
+                        </div>
+                        <button class="btn btn-danger" style="margin-top: 1rem; width: 100%;" onclick="driverAction('EN_ROUTE')">Accept & Route</button>
+                    </div>
+                `;
+            } else if (state === 'EN_ROUTE') {
+                statusIndicator.innerText = "EN-ROUTE TO SCENE";
+                statusIndicator.style.color = "var(--amber)";
+                content.innerHTML = `
+                    <div class="driver-card" style="border-color: var(--amber);">
+                        <div class="driver-status">📍 NAVIGATING TO SCENE</div>
+                        <h2>1.2 mi</h2>
+                        <p style="color: var(--text-muted); font-size: 0.9rem; margin: 0.5rem 0;">Continue straight on Main St</p>
+                        <div style="background: rgba(42, 157, 143, 0.1); border: 1px solid var(--green); padding: 0.5rem; border-radius: 4px; margin-top: 1rem;">
+                            <span style="color: var(--green); font-size: 0.85rem; font-weight: bold;">🟢 Traffic Preemption Active (3/8 signals cleared)</span>
+                        </div>
+                    </div>
+                    <div class="driver-card">
+                        <button class="btn" style="background: var(--amber); color: #000; width: 100%;" onclick="driverAction('ARRIVED_SCENE')">Arrived at Scene</button>
+                    </div>
+                `;
+            } else if (state === 'ARRIVED_SCENE') {
+                statusIndicator.innerText = "ON SCENE";
+                statusIndicator.style.color = "var(--blue-light)";
+                content.innerHTML = `
+                    <div class="driver-card">
+                        <div class="driver-status">⚕️ PATIENT CARE</div>
+                        <h2>${incident.id}</h2>
+                        <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.5rem;">Perform initial triage and secure patient for transport to ${hospital.name}.</p>
+                    </div>
+                    <div class="driver-card">
+                        <button class="btn btn-danger" style="width: 100%; background: var(--primary-blue);" onclick="driverAction('TRANSPORTING')">Patient Secured & Transporting</button>
+                    </div>
+                `;
+            } else if (state === 'TRANSPORTING') {
+                statusIndicator.innerText = "TRANSPORTING";
+                statusIndicator.style.color = "var(--amber)";
+                content.innerHTML = `
+                    <div class="driver-card" style="border-color: var(--amber);">
+                        <div class="driver-status">🏥 ROUTING TO HOSPITAL</div>
+                        <h2>${hospital.name}</h2>
+                        <h1 class="driver-eta">03:45</h1>
+                        <p style="color: var(--text-muted); font-size: 0.85rem;">ETA to Trauma Bay</p>
+                        <div style="background: rgba(42, 157, 143, 0.1); border: 1px solid var(--green); padding: 0.5rem; border-radius: 4px; margin-top: 1rem;">
+                            <span style="color: var(--green); font-size: 0.85rem; font-weight: bold;">🟢 Hospital Admin Notified</span>
+                        </div>
+                    </div>
+                    <div class="driver-card">
+                        <button class="btn" style="background: var(--green); color: #fff; width: 100%;" onclick="driverAction('COMPLETED')">Handover Complete</button>
+                    </div>
+                `;
+            } else if (state === 'COMPLETED') {
+                statusIndicator.innerText = "IDLE";
+                statusIndicator.style.color = "var(--text-muted)";
+                ambulance.status = 'Idle';
+                driverCredits += 150; // Earn credits
+                document.getElementById('driver-credits').innerText = driverCredits;
+                renderMarkers(); // reset ambulance color
+                content.innerHTML = `
+                    <div class="driver-card" style="margin-top: auto; margin-bottom: auto;">
+                        <p style="color: var(--green); font-size: 1.2rem; margin-bottom: 0.5rem;">✅ Mission Accomplished</p>
+                        <h2 style="color: var(--amber); margin: 1rem 0; font-family: 'Bebas Neue', sans-serif; font-size: 2.5rem; animation: fadeIn 0.5s;">+150 CR <span style="font-size: 1rem; color: var(--text-muted); font-family: 'DM Sans', sans-serif;">Earned</span></h2>
+                        <p style="color: var(--text-muted); font-size: 0.9rem;">Awaiting Central Dispatch...</p>
+                    </div>
+                `;
+            }
+        }
+
+        function driverAction(newState) {
+            if(currentDriverAssignment) {
+                currentDriverAssignment.state = newState;
+                logEvent(`[${currentDriverAssignment.ambulance.id}] Status updated: ${newState.replace('_', ' ')}`, "info");
+                updateDriverUI();
+            }
+        }
+
+        // --- Hospital Admin Dashboard UI ---
+        function renderHospitalAdmin() {
+            const container = document.getElementById('hospital-grid-container');
+            container.innerHTML = '';
+
+            hospitals.forEach((hLocation, idx) => {
+                const isBedLow = hLocation.beds === 0;
+                let incomingHtml = '';
+
+                if (hLocation.incoming.length > 0) {
+                    incomingHtml = `<div class="incoming-list">
+                        <h4>Incoming Traumas (${hLocation.incoming.length})</h4>`;
+                    hLocation.incoming.forEach(inc => {
+                       incomingHtml += `
+                       <div class="incoming-item">
+                           <div><strong>${inc.incidentId}</strong> <span style="font-size: 0.8rem; color: #888; margin-left:5px;">via ${inc.ambId}</span></div>
+                           <div class="tag">ETA: ${inc.eta}</div>
+                       </div>`;
+                    });
+                    incomingHtml += `</div>`;
+                }
+
+                const cardHtml = `
+                    <div class="hospital-card">
+                        <div class="h-card-top">
+                            <div>
+                                <h3>${hLocation.name}</h3>
+                                <p>ID: ${hLocation.id} | Level 1 Trauma</p>
+                            </div>
+                            <div class="bed-counter">
+                                <button class="bed-btn" onclick="updateBeds(${idx}, -1)">-</button>
+                                <div class="bed-count ${isBedLow ? 'low' : ''}">${hLocation.beds}</div>
+                                <button class="bed-btn" onclick="updateBeds(${idx}, 1)">+</button>
+                            </div>
+                        </div>
+                        ${incomingHtml}
+                    </div>
+                `;
+                container.innerHTML += cardHtml;
+            });
+        }
+
+        function updateBeds(hospitalIndex, delta) {
+            hospitals[hospitalIndex].beds += delta;
+            if (hospitals[hospitalIndex].beds < 0) hospitals[hospitalIndex].beds = 0;
+            renderHospitalAdmin();
+            renderMarkers(); // updates colors dynamically on map
+        }
+
+        // On Load
+        window.onload = initMap;
+        
+    </script>
+</body>
+</html>

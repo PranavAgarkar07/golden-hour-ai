@@ -1,0 +1,15 @@
+ultralytics
+opencv-python
+numpy
+pillow
+requests
+fastapi
+uvicorn[standard]
+sqlalchemy
+psycopg2-binary
+redis
+celery
+python-dotenv
+twilio
+websockets
+pydantic

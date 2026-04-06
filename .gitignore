@@ -1,0 +1,115 @@
+# ─── Python ───────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.Python
+
+# Base YOLO weights auto-downloaded to root (not needed, best.pt in models/ is tracked)
+yolov8*.pt
+
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# uv
+.uv/
+uv.lock
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+*.egg
+.eggs/
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# MyPy
+.mypy_cache/
+.dmypy.json
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb
+
+# ─── Database ────────────────────────────────────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+backend/golden_hour.db
+
+# ─── ML / YOLOv8 ──────────────────────────────────────────────────────────────
+# Model weights — best.pt is kept (needed for demo), others excluded
+# *.pt     ← intentionally NOT ignored so best.pt is committed
+*.pth
+*.onnx
+*.engine
+*.tflite
+
+# YOLO training runs
+runs/
+wandb/
+
+# ─── Data & Videos ────────────────────────────────────────────────────────────
+# Auto-generated output only — testing videos are tracked for demo
+detection_output.mp4
+
+# Raw dataset images (download separately)
+data/images/
+data/labels/
+
+# ─── Node / React / Vite ──────────────────────────────────────────────────────
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+.vite/
+
+# Env files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# ─── Editor & OS ──────────────────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ─── Docker ───────────────────────────────────────────────────────────────────
+# Keep docker-compose.yml tracked, ignore local overrides
+docker-compose.override.yml
+
+# ─── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ─── Misc ─────────────────────────────────────────────────────────────────────
+*.bak
+*.tmp
+*.orig
+coverage.xml
+*.cover

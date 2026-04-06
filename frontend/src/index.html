@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoldenHour AI — Every Second Matters</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg: #0A0A0A;
+            --primary: #D62828;
+            --secondary: #F7931A;
+            --gold: #FFD700;
+            --text-main: #F0EDE8;
+            --muted: #888888;
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --card-border: rgba(255, 255, 255, 0.05);
+            --glass-bg: rgba(10, 10, 10, 0.6);
+        }
+
+        /* Essential Resets */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+            cursor: none; /* For custom cursor */
+        }
+        
+        /* Fallback for devices without fine pointer */
+        @media (pointer: coarse) {
+            body { cursor: auto; }
+            .cursor-dot, .cursor-ring { display: none !important; }
+        }
+
+        /* Typography */
+        h1, h2, h3, h4, .bebas { font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+        
+        .text-red { color: var(--primary); }
+        .text-amber { color: var(--secondary); }
+        .text-gold { color: var(--gold); }
+        .text-muted { color: var(--muted); }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-track { background: var(--bg); border-left: 1px solid #1a1a1a; }
+        ::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 5px; }
+        ::-webkit-scrollbar-thumb:hover { background: #b01e1e; }
+
+        /* Noise Grain Overlay */
+        .grain {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            pointer-events: none; z-index: 9999;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.04'/%3E%3C/svg%3E");
+        }
+
+        /* Custom Cursor */
+        .cursor-dot {
+            width: 8px; height: 8px; background: var(--primary); border-radius: 50%;
+            position: fixed; top: 0; left: 0; pointer-events: none; z-index: 10000;
+            transform: translate(-50%, -50%); transition: transform 0.05s linear;
+        }
+        .cursor-ring {
+            width: 36px; height: 36px; border: 1px solid rgba(214, 40, 40, 0.5); border-radius: 50%;
+            position: fixed; top: 0; left: 0; pointer-events: none; z-index: 9999;
+            transform: translate(-50%, -50%); transition: transform 0.15s ease-out, background 0.15s ease-out, border-color 0.15s ease-out;
+        }
+        .cursor-hover .cursor-ring {
+            transform: translate(-50%, -50%) scale(1.5);
+            background: rgba(214, 40, 40, 0.1);
+            border-color: var(--primary);
+        }
+
+        /* Common Elements */
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 2rem; position: relative; z-index: 2; }
+        .section-padding { padding: 8rem 0; position: relative; }
+        .section-label { color: var(--muted); font-size: 0.9rem; margin-bottom: 1rem; display: block; letter-spacing: 1px; }
+        .section-title { font-size: 3.5rem; margin-bottom: 3rem; text-transform: uppercase; }
+        
+        /* Buttons */
+        .btn {
+            display: inline-block; padding: 1rem 2rem; font-family: 'DM Sans', sans-serif;
+            font-weight: 700; font-size: 0.95rem; text-transform: uppercase; letter-spacing: 1px;
+            cursor: pointer; text-decoration: none; border-radius: 4px; transition: all 0.3s;
+        }
+        .btn-primary { background: var(--primary); color: #fff; border: 1px solid var(--primary); }
+        .btn-primary:hover { background: #b01e1e; box-shadow: 0 0 20px rgba(214, 40, 40, 0.4); border-color: #b01e1e; }
+        .btn-outline { background: transparent; color: var(--text-main); border: 1px solid rgba(255, 255, 255, 0.2); }
+        .btn-outline:hover { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.5); }
+
+        /* Animations */
+        .fade-up { opacity: 0; transform: translateY(30px); transition: opacity 0.8s ease-out, transform 0.8s ease-out; }
+        .fade-up.visible { opacity: 1; transform: translateY(0); }
+        .delay-1 { transition-delay: 0.1s; } .delay-2 { transition-delay: 0.2s; } .delay-3 { transition-delay: 0.3s; }
+
+        /* --- 1. Navigation Bar --- */
+        nav {
+            position: fixed; top: 0; left: 0; width: 100%; z-index: 1000;
+            background: var(--glass-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--card-border);
+            padding: 1.25rem 0; transition: transform 0.3s;
+        }
+        .nav-inner { display: flex; justify-content: space-between; align-items: center; }
+        .logo { font-family: 'Bebas Neue', sans-serif; font-size: 1.8rem; display: flex; align-items: center; gap: 0.5rem; letter-spacing: 2px; text-decoration: none; color: white;}
+        .pulse-dot {
+            width: 8px; height: 8px; background: var(--primary); border-radius: 50%;
+            animation: pulse 2s infinite; position: relative; top: -2px;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(214, 40, 40, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(214, 40, 40, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(214, 40, 40, 0); }
+        }
+        .nav-links { display: flex; gap: 2.5rem; }
+        .nav-links a { color: var(--text-main); text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: color 0.3s; }
+        .nav-links a:hover { color: var(--primary); }
+
+        /* --- 2. Hero Section --- */
+        .hero {
+            min-height: 100vh; display: flex; flex-direction: column; justify-content: center;
+            background: radial-gradient(circle at center 40%, rgba(214, 40, 40, 0.12) 0%, transparent 50%),
+                        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+            background-position: center; position: relative;
+            /* Faint mask fade at bottom */
+            mask-image: linear-gradient(to bottom, black 80%, transparent 100%);
+            -webkit-mask-image: linear-gradient(to bottom, black 80%, transparent 100%);
+        }
+        .hero-content { text-align: center; margin-top: 5rem; }
+        .hero h1 { font-size: clamp(4rem, 10vw, 9rem); line-height: 0.9; margin-bottom: 1.5rem; text-shadow: 0 0 50px rgba(214, 40, 40, 0.2); }
+        .hero p { font-size: clamp(1.1rem, 2vw, 1.4rem); color: var(--muted); max-width: 800px; margin: 0 auto 3rem; line-height: 1.6; }
+        .hero-actions { display: flex; gap: 1rem; justify-content: center; }
+        
+        .hero-stats {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;
+            margin-top: 6rem;
+        }
+        .stat-card {
+            background: var(--card-bg); border: 1px solid var(--card-border);
+            padding: 2rem 1.5rem; text-align: center; border-radius: 8px;
+            backdrop-filter: blur(5px); transition: border-color 0.3s;
+        }
+        .stat-card:hover { border-color: rgba(255,255,255,0.15); }
+        .stat-number-wrap { display: flex; justify-content: center; align-items: baseline; font-family: 'Bebas Neue', sans-serif; gap: 2px; margin-bottom: 0.5rem; }
+        .stat-card h2 { font-size: 3.5rem; line-height: 1; }
+        .stat-card span { font-size: 2rem; color: var(--primary); }
+        .stat-card p { font-size: 0.9rem; color: var(--muted); font-weight: 500; }
+
+        /* --- 3. Problem Section --- */
+        .problem-section { background: linear-gradient(to bottom, var(--bg), #0f0f0f); }
+        .problem-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 4rem; }
+        .problem-card {
+            background: var(--card-bg); border: 1px solid var(--card-border);
+            padding: 2.5rem 2rem; border-radius: 8px; transition: all 0.3s ease; position: relative; overflow: hidden;
+        }
+        .problem-card:hover { border-color: var(--primary); transform: translateY(-5px); box-shadow: 0 10px 30px rgba(214, 40, 40, 0.08); }
+        .problem-card h3 { font-size: 1.25rem; margin-bottom: 1rem; font-family: 'DM Sans', sans-serif; font-weight: 700; display: flex; align-items: center; gap: 0.5rem; }
+        .problem-card p { color: var(--muted); line-height: 1.6; font-size: 0.95rem; }
+
+        .golden-hour-box {
+            background: rgba(247, 147, 26, 0.03); border: 1px solid rgba(247, 147, 26, 0.2);
+            padding: 3.5rem; border-radius: 8px; position: relative;
+        }
+        .golden-hour-box::before { content: ''; position: absolute; left: 0; top: 0; width: 4px; height: 100%; background: var(--secondary); border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+        .golden-hour-box h3 { font-size: 2.5rem; color: var(--gold); margin-bottom: 1rem; }
+        .golden-hour-box-text { color: #ccc; font-size: 1.1rem; margin-bottom: 2.5rem; max-width: 800px; line-height: 1.6; }
+        
+        .progress-wrap { margin-bottom: 1.5rem; }
+        .progress-wrap label { display: flex; justify-content: space-between; margin-bottom: 0.75rem; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--muted); }
+        .progress-bar { width: 100%; height: 6px; background: rgba(255,255,255,0.05); border-radius: 4px; overflow: hidden; }
+        .progress-fill { height: 100%; width: 0; border-radius: 4px; transition: width 1.5s cubic-bezier(0.22, 1, 0.36, 1); }
+        .progress-fill.golden { background: var(--gold); box-shadow: 0 0 10px rgba(255, 215, 0, 0.5); }
+        .progress-fill.gray { background: #444; }
+
+        /* --- 4. Solution Section --- */
+        .step-flow { display: flex; flex-wrap: wrap; gap: 1.5rem; margin-top: 2rem; }
+        .step-card {
+            flex: 1 1 calc(33.333% - 1.5rem); min-width: 280px;
+            background: var(--card-bg); border: 1px solid var(--card-border);
+            padding: 2.5rem 2rem; border-radius: 8px; position: relative;
+            transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+        }
+        .step-card:hover { transform: translateY(-5px); box-shadow: 0 10px 30px rgba(0,0,0,0.5); border-color: rgba(255,255,255,0.15); }
+        .step-number { position: absolute; top: -10px; right: 0px; font-size: 4rem; color: rgba(255,255,255,0.03); font-family: 'Bebas Neue', sans-serif; transition: color 0.3s, transform 0.3s; line-height: 1; pointer-events: none; }
+        .step-card:hover .step-number { color: rgba(214, 40, 40, 0.15); transform: translateY(-10px); }
+        .step-card h3 { font-size: 1.15rem; margin-bottom: 1rem; font-family: 'DM Sans', sans-serif; }
+        .step-card p { color: var(--muted); font-size: 0.95rem; line-height: 1.6; }
+
+        /* --- 5. Features Section --- */
+        .features-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+        .feature-card { background: var(--card-bg); border: 1px solid var(--card-border); padding: 3rem 2rem; border-radius: 8px; transition: all 0.3s; }
+        .feature-card.hero-feature { grid-column: span 2; background: linear-gradient(135deg, rgba(214, 40, 40, 0.08), transparent); border-color: rgba(214, 40, 40, 0.2); }
+        .feature-card:hover { border-color: var(--primary); }
+        .feature-card h3 { font-size: 1.4rem; margin-bottom: 1rem; font-family: 'DM Sans', sans-serif; font-weight: 700; }
+        .feature-card p { color: var(--muted); line-height: 1.6; }
+
+        /* --- 6. Tech Stack Section --- */
+        .pill-grid { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: center; margin-top: 2rem; }
+        .pill { 
+            background: var(--card-bg); border: 1px solid var(--card-border); padding: 1rem 1.5rem; 
+            border-radius: 100px; display: flex; align-items: center; gap: 0.75rem; 
+            transition: background 0.3s, border-color 0.3s, transform 0.3s; 
+        }
+        .pill:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.2); transform: translateY(-2px); }
+        .pill-name { font-weight: 700; color: var(--text-main); font-size: 1rem; }
+        .pill-cat { font-size: 0.8rem; color: var(--muted); font-family: 'JetBrains Mono', monospace; opacity: 0.7; }
+
+        /* --- 7. System Architecture Section --- */
+        .arch-diagram { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 8px; padding: 5rem 2rem; text-align: center; }
+        .arch-row { display: flex; justify-content: center; gap: 2rem; flex-wrap: wrap; }
+        .arch-box { padding: 1.5rem 2.5rem; border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.3); border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; }
+        .arch-box.highlight { border-color: var(--primary); background: rgba(214, 40, 40, 0.05); color: var(--text-main); }
+        .arch-arrow { margin: 3rem 0; color: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; position: relative; display: inline-block; padding: 0 1rem; background: var(--bg); z-index: 2; }
+        .arch-arrow-line { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: dashed 1px var(--card-border); z-index: 1; }
+        .arch-arrow-wrapper { position: relative; display: flex; justify-content: center; }
+
+        /* --- 8. Impact Section --- */
+        .impact-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; }
+        .impact-card { 
+            background: var(--card-bg); border: 1px solid var(--card-border); padding: 3.5rem 2rem; 
+            border-radius: 8px; text-align: center; position: relative; overflow: hidden; transition: transform 0.3s; 
+        }
+        .impact-card::after { 
+            content: ''; position: absolute; bottom: 0; left: 0; width: 100%; height: 4px; 
+            background: linear-gradient(90deg, var(--primary), var(--secondary)); 
+            transform: scaleX(0); transform-origin: left; transition: transform 0.4s ease; 
+        }
+        .impact-card:hover { transform: translateY(-5px); }
+        .impact-card:hover::after { transform: scaleX(1); }
+        .impact-card h2 { font-size: 5rem; line-height: 1; margin-bottom: 1rem; }
+        .impact-card p { color: var(--muted); text-transform: uppercase; letter-spacing: 1.5px; font-size: 0.85rem; font-weight: 700; }
+
+        /* --- 9. Live Demo Section --- */
+        .demo-layout { display: grid; grid-template-columns: 3fr 2fr; gap: 3rem; align-items: stretch; }
+        .terminal { background: #0c0c0c; border: 1px solid #222; border-radius: 8px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.7); display: flex; flex-direction: column; height: 100%; min-height: 400px; }
+        .terminal-header { background: #151515; padding: 1rem 1.5rem; border-bottom: 1px solid #222; display: flex; justify-content: space-between; align-items: center; }
+        .dots { display: flex; gap: 8px; }
+        .dot { width: 12px; height: 12px; border-radius: 50%; }
+        .dot.red { background: #ff5f56; } .dot.yellow { background: #ffbd2e; } .dot.green { background: #27c93f; }
+        .status { font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: #27c93f; }
+        .status.pulse { animation: blink 2s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+        
+        .terminal-body { padding: 1.5rem; flex-grow: 1; overflow-y: auto; color: #a9b7c6; font-size: 0.9rem; line-height: 1.6; }
+        /* Terminal scrollbar */
+        .terminal-body::-webkit-scrollbar { width: 8px; }
+        .terminal-body::-webkit-scrollbar-track { background: transparent; }
+        .terminal-body::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+        
+        .terminal-line { margin-bottom: 0.6rem; opacity: 0; animation: fadeInLog 0.2s forwards; }
+        @keyframes fadeInLog { to { opacity: 1; } }
+        .terminal-line.info { color: #8bb3df; }
+        .terminal-line.success { color: #86b86b; font-weight: 700; }
+        .terminal-line.warning { color: #eebb66; }
+        .terminal-line.error { color: #e66; font-weight: bold; }
+
+        .demo-controls { display: flex; flex-direction: column; gap: 1rem; justify-content: center; }
+        .demo-btn { 
+            padding: 1.5rem; background: var(--card-bg); border: 1px solid var(--card-border); 
+            color: var(--text-main); font-family: 'DM Sans', sans-serif; font-weight: 700; text-align: left; 
+            cursor: pointer; border-radius: 8px; transition: all 0.3s; display: flex; align-items: center; gap: 1rem; font-size: 1rem; 
+        }
+        .demo-btn:hover { background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.2); transform: translateX(5px); }
+        .demo-btn.reset { background: rgba(214, 40, 40, 0.05); border-color: rgba(214, 40, 40, 0.3); justify-content: center; text-align: center; margin-top: 1rem; }
+        .demo-btn.reset:hover { background: rgba(214, 40, 40, 0.15); transform: none; }
+
+        /* --- 10. Conclusion Section --- */
+        .conclusion { text-align: center; padding: 10rem 0; border-top: 1px solid var(--card-border); background: radial-gradient(circle at bottom, rgba(214, 40, 40, 0.05), transparent 70%); }
+        .conclusion h2 { font-size: clamp(3rem, 8vw, 7rem); margin-bottom: 2.5rem; letter-spacing: 2px; }
+        .conclusion-actions { display: flex; gap: 1.5rem; justify-content: center; }
+
+        /* --- 11. Footer --- */
+        footer { padding: 3rem 0; border-top: 1px solid #1a1a1a; background: #050505; }
+        .footer-container { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 0.9rem; }
+        .footer-logo { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; color: var(--text-main); letter-spacing: 1px; }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .hero-stats { grid-template-columns: repeat(2, 1fr); }
+            .features-grid { grid-template-columns: repeat(2, 1fr); }
+            .feature-card.hero-feature { grid-column: span 2; }
+            .impact-grid { grid-template-columns: repeat(2, 1fr); }
+            .demo-layout { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .section-padding { padding: 5rem 0; }
+            .hero h1 { font-size: 4.5rem; }
+            .hero-stats { grid-template-columns: repeat(2, 1fr); }
+            .features-grid { grid-template-columns: 1fr; }
+            .feature-card.hero-feature { grid-column: span 1; }
+            .impact-grid { grid-template-columns: 1fr; }
+            .hero-actions { flex-direction: column; }
+            .golden-hour-box { padding: 2rem; }
+            .arch-row { flex-direction: column; align-items: center; }
+        }
+        @media (max-width: 480px) {
+            .hero-stats { grid-template-columns: 1fr; }
+            .footer-container { flex-direction: column; gap: 1rem; text-align: center; }
+            .conclusion-actions { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Overlay & Cursor -->
+    <div class="grain"></div>
+    <div class="cursor-dot"></div>
+    <div class="cursor-ring"></div>
+
+    <!-- 1. Navigation -->
+    <nav id="navbar">
+        <div class="container nav-inner">
+            <a href="#" class="logo">
+                GoldenHour AI <span class="pulse-dot"></span>
+            </a>
+            <div class="nav-links">
+                <a href="#problem" class="hover-target">Problem</a>
+                <a href="#solution" class="hover-target">Solution</a>
+                <a href="#features" class="hover-target">Features</a>
+                <a href="#impact" class="hover-target">Impact</a>
+                <a href="#demo" class="hover-target">Demo</a>
+            </div>
+            <a href="https://github.com" target="_blank" class="btn btn-primary hover-target">View on GitHub</a>
+        </div>
+    </nav>
+
+    <!-- 2. Hero Section -->
+    <section id="hero" class="hero">
+        <div class="container hero-content">
+            <h1 class="fade-up">GOLDEN <span class="text-red">HOUR</span> AI</h1>
+            <p class="fade-up delay-1">Autonomous Emergency Response Agent — detecting accidents, dispatching ambulances, and routing through traffic in real time.</p>
+            <div class="hero-actions fade-up delay-2">
+                <a href="#solution" class="btn btn-primary hover-target">See How It Works</a>
+                <a href="#demo" class="btn btn-outline hover-target">Live Demo</a>
+            </div>
+        </div>
+        <div class="container hero-stats fade-up delay-3">
+            <div class="stat-card hover-target">
+                <div class="stat-number-wrap"><h2 class="counter" data-target="150000">0</h2><span>+</span></div>
+                <p>Lives lost yearly due to delayed response</p>
+            </div>
+            <div class="stat-card hover-target">
+                <div class="stat-number-wrap"><h2 class="counter" data-target="8">0</h2><span>m</span></div>
+                <p>Average response reduction</p>
+            </div>
+            <div class="stat-card hover-target">
+                <div class="stat-number-wrap"><h2 class="counter" data-target="85">0</h2><span>%</span></div>
+                <p>Survival rate in Golden Hour</p>
+            </div>
+            <div class="stat-card hover-target">
+                <div class="stat-number-wrap"><h2 class="counter" data-target="2">0</h2><span>s</span></div>
+                <p>AI detection time</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. Problem Section -->
+    <section id="problem" class="problem-section section-padding">
+        <div class="container">
+            <div class="fade-up">
+                <span class="section-label mono">01 — Problem</span>
+                <h2 class="section-title">Why Emergency Response Fails</h2>
+            </div>
+            
+            <div class="problem-grid">
+                <div class="problem-card hover-target fade-up delay-1">
+                    <h3>🚑 Ambulances Arrive Late</h3>
+                    <p>In congested cities, ambulances often take over 20+ minutes, easily missing critical survival windows.</p>
+                </div>
+                <div class="problem-card hover-target fade-up delay-2">
+                    <h3>📞 Emergency Calls Are Delayed</h3>
+                    <p>Bystander shock, miscommunication, and manual call center routing add massive latency to dispatches.</p>
+                </div>
+                <div class="problem-card hover-target fade-up delay-3">
+                    <h3>🏥 Hospital Bed Unavailability</h3>
+                    <p>Ambulances frequently arrive at hospitals only to be turned away due to a lack of ICU or trauma beds.</p>
+                </div>
+                <div class="problem-card hover-target fade-up delay-1">
+                    <h3>🚦 Traffic Blocks Emergency Vehicles</h3>
+                    <p>Without integrated traffic light preemption, ambulances get stuck at intersections, losing precious seconds.</p>
+                </div>
+            </div>
+
+            <div class="golden-hour-box fade-up">
+                <h3>⏱ THE GOLDEN HOUR</h3>
+                <p class="golden-hour-box-text">The critical timeframe of 60 minutes following a traumatic injury. Receiving definitive medical care within this window exponentially increases the chances of survival.</p>
+                
+                <div class="progress-wrap">
+                    <label><span>Survival with immediate care</span> <span>85%</span></label>
+                    <div class="progress-bar"><div class="progress-fill golden" data-width="85%"></div></div>
+                </div>
+                <div class="progress-wrap">
+                    <label><span>Survival if delayed > 1 hour</span> <span>32%</span></label>
+                    <div class="progress-bar"><div class="progress-fill gray" data-width="32%"></div></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. Solution Section -->
+    <section id="solution" class="solution-section section-padding">
+        <div class="container">
+            <div class="fade-up">
+                <span class="section-label mono">02 — Solution</span>
+                <h2 class="section-title">How GoldenHour AI Works</h2>
+            </div>
+
+            <div class="step-flow">
+                <div class="step-card hover-target fade-up">
+                    <span class="step-number">01</span>
+                    <h3>📹 Accident Detected</h3>
+                    <p>CCTV feeds and smart city sensors are instantly analyzed via state-of-the-art Computer Vision models.</p>
+                </div>
+                <div class="step-card hover-target fade-up delay-1">
+                    <span class="step-number">02</span>
+                    <h3>🤖 AI Classification</h3>
+                    <p>Events are scored for severity in milliseconds. False positives are heavily filtered out by the engine.</p>
+                </div>
+                <div class="step-card hover-target fade-up delay-2">
+                    <span class="step-number">03</span>
+                    <h3>📡 Alert Dispatched</h3>
+                    <p>Emergency services are notified automatically without human dial-in, bypassing manual switchboards.</p>
+                </div>
+                <div class="step-card hover-target fade-up">
+                    <span class="step-number">04</span>
+                    <h3>🚑 Ambulance Assigned</h3>
+                    <p>The system geolocates and dispatches the nearest active GPS unit directly to the trauma zone.</p>
+                </div>
+                <div class="step-card hover-target fade-up delay-1">
+                    <span class="step-number">05</span>
+                    <h3>🏥 Hospital Selected</h3>
+                    <p>Live databases are queried to ensure the assigned trauma center actually has capacity upon arrival.</p>
+                </div>
+                <div class="step-card hover-target fade-up delay-2">
+                    <span class="step-number">06</span>
+                    <h3>🗺️ Fastest Route</h3>
+                    <p>Traffic APIs map the fastest path while automated signal preemption clears intersections ahead of time.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 5. Features Section -->
+    <section id="features" class="features-section section-padding">
+        <div class="container">
+            <div class="fade-up">
+                <span class="section-label mono">03 — Features</span>
+                <h2 class="section-title">Engineering The Pipeline</h2>
+            </div>
+
+            <div class="features-grid">
+                <div class="feature-card hero-feature hover-target fade-up">
+                    <h3>🎯 AI Accident Detection Engine</h3>
+                    <p>Powered by fine-tuned YOLOv8 models running on the edge. It observes high-risk intersections and highways, identifying vehicular collisions and pedestrian impacts in less than 2 seconds, entirely autonomously.</p>
+                </div>
+                <div class="feature-card hover-target fade-up delay-1">
+                    <h3>🚑 Smart Ambulance Dispatch</h3>
+                    <p>Algorithmic nearest-neighbor dispatching removes human subjectivity. Units receive push notifications via our dedicated React Native responder app.</p>
+                </div>
+                <div class="feature-card hover-target fade-up delay-2">
+                    <h3>🏥 Hospital Bed Tracking</h3>
+                    <p>Real-time synchronization using WebSockets and Redis ensures ambulances are never routed to overloaded emergency rooms.</p>
+                </div>
+                <div class="feature-card hover-target fade-up delay-3">
+                    <h3>🛣️ Traffic Route Optimization</h3>
+                    <p>Integration with Google Maps API and smart-city grid systems actively recalculates routes to avoid dynamic blockages.</p>
+                </div>
+                <div class="feature-card hover-target fade-up delay-1">
+                    <h3>🔔 Automatic Alerts</h3>
+                    <p>Sends immediate incident dossiers containing GPS coordinates, severity estimates, and snapshot imagery directly to centralized command grids.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. Tech Stack -->
+    <section id="stack" class="stack-section section-padding" style="background: rgba(255,255,255,0.02);">
+        <div class="container fade-up">
+            <span class="section-label mono" style="text-align: center;">04 — Stack</span>
+            <div class="pill-grid">
+                <div class="pill hover-target"><span class="pill-name">Python</span> <span class="pill-cat">Backend</span></div>
+                <div class="pill hover-target"><span class="pill-name">YOLOv8</span> <span class="pill-cat">Computer Vision</span></div>
+                <div class="pill hover-target"><span class="pill-name">TensorFlow</span> <span class="pill-cat">ML Classification</span></div>
+                <div class="pill hover-target"><span class="pill-name">FastAPI</span> <span class="pill-cat">API Layer</span></div>
+                <div class="pill hover-target"><span class="pill-name">GCP</span> <span class="pill-cat">Infrastructure</span></div>
+                <div class="pill hover-target"><span class="pill-name">Google Maps API</span> <span class="pill-cat">Routing</span></div>
+                <div class="pill hover-target"><span class="pill-name">Redis</span> <span class="pill-cat">Real-time DB</span></div>
+                <div class="pill hover-target"><span class="pill-name">WebSockets</span> <span class="pill-cat">Live Updates</span></div>
+                <div class="pill hover-target"><span class="pill-name">PostgreSQL</span> <span class="pill-cat">Database</span></div>
+                <div class="pill hover-target"><span class="pill-name">React Native</span> <span class="pill-cat">Responder App</span></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 7. Architecture -->
+    <section id="architecture" class="architecture-section section-padding">
+        <div class="container">
+            <div class="fade-up">
+                <span class="section-label mono">05 — Architecture</span>
+                <h2 class="section-title">System Topology</h2>
+            </div>
+            
+            <div class="arch-diagram fade-up delay-1">
+                <div class="arch-row">
+                    <div class="arch-box">Sensors/CCTV</div>
+                    <div class="arch-box">CV Detection Model</div>
+                    <div class="arch-box highlight">Main AI Agent (FastAPI)</div>
+                </div>
+                
+                <div class="arch-arrow-wrapper">
+                    <div class="arch-arrow-line"></div>
+                    <div class="arch-arrow">▼ Real-time data flows to coordination layer ▼</div>
+                </div>
+                
+                <div class="arch-row">
+                    <div class="arch-box">Ambulance Dispatch App</div>
+                    <div class="arch-box">Hospital Registry DB</div>
+                    <div class="arch-box">Traffic Control Grid</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 8. Impact Section -->
+    <section id="impact" class="impact-section section-padding">
+        <div class="container">
+            <div class="fade-up">
+                <span class="section-label mono">06 — Impact</span>
+                <h2 class="section-title">Measurable Outcomes</h2>
+            </div>
+
+            <div class="impact-grid">
+                <div class="impact-card hover-target fade-up">
+                    <h2 class="bebas text-red">40<span style="font-size:3rem">%</span></h2>
+                    <p>Faster Response</p>
+                </div>
+                <div class="impact-card hover-target fade-up delay-1">
+                    <h2 class="bebas text-amber">2<span style="font-size:3rem">x</span></h2>
+                    <p>Survival Odds</p>
+                </div>
+                <div class="impact-card hover-target fade-up delay-2">
+                    <h2 class="bebas text-gold">∞</h2>
+                    <p>Scalable Grid</p>
+                </div>
+                <div class="impact-card hover-target fade-up delay-3">
+                    <h2 class="bebas text-text-main">0</h2>
+                    <p>Human Bottleneck</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 9. Demo Section -->
+    <section id="demo" class="demo-section section-padding" style="background: linear-gradient(to top, var(--bg), #0f0f0f);">
+        <div class="container">
+            <div class="fade-up">
+                <span class="section-label mono">07 — Demo</span>
+                <h2 class="section-title">Terminal Simulation</h2>
+            </div>
+
+            <div class="demo-layout">
+                <div class="terminal fade-up">
+                    <div class="terminal-header">
+                        <div class="dots">
+                            <div class="dot red"></div>
+                            <div class="dot yellow"></div>
+                            <div class="dot green"></div>
+                        </div>
+                        <div class="status pulse" id="terminal-status">SYSTEM ONLINE — ALL NODES ACTIVE</div>
+                    </div>
+                    <div class="terminal-body mono" id="terminal-logs">
+                        <div class="terminal-line">> System initialized. Awaiting sensor input events...</div>
+                    </div>
+                </div>
+
+                <div class="demo-controls fade-up delay-1">
+                    <button class="demo-btn hover-target" onclick="runDemo('highway')">
+                        <span style="font-size: 1.5rem;">🚗</span> 
+                        <span>Trigger: Highway Accident Detected</span>
+                    </button>
+                    <button class="demo-btn hover-target" onclick="runDemo('severe')">
+                        <span style="font-size: 1.5rem;">🆘</span> 
+                        <span>Trigger: Multi-Vehicle Collision (Severe)</span>
+                    </button>
+                    <button class="demo-btn reset hover-target" onclick="resetTerminal()">
+                        🔄 Reset Terminal
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 10. Conclusion -->
+    <section id="conclusion" class="conclusion">
+        <div class="container">
+            <h2 class="bebas fade-up">Every Second <span class="text-red">Matters</span></h2>
+            <div class="conclusion-actions fade-up delay-1">
+                <a href="https://github.com" target="_blank" class="btn btn-primary hover-target">Star on GitHub</a>
+                <a href="#" class="btn btn-outline hover-target">Download Presentation</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 11. Footer -->
+    <footer>
+        <div class="container footer-container">
+            <div class="footer-logo">GoldenHour AI</div>
+            <div class="team-credit">Built by [Your Team Name] · WIT Solapur · AI Hackathon 2025</div>
+            <div class="copyright">&copy; 2026 GoldenHour AI. All rights reserved.</div>
+        </div>
+    </footer>
+
+
+    <script>
+        // --- Custom Cursor ---
+        const cursorDot = document.querySelector('.cursor-dot');
+        const cursorRing = document.querySelector('.cursor-ring');
+        
+        let mouseX = window.innerWidth / 2;
+        let mouseY = window.innerHeight / 2;
+
+        document.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+            
+            // Dot follows exactly
+            cursorDot.style.transform = `translate(calc(${mouseX}px - 50%), calc(${mouseY}px - 50%))`;
+            // Ring follows with slight ease built into css, we just update position
+            cursorRing.style.transform = `translate(calc(${mouseX}px - 50%), calc(${mouseY}px - 50%))`;
+        });
+
+        // Hover Effect Handlers
+        document.querySelectorAll('.hover-target, a, button').forEach(el => {
+            el.addEventListener('mouseenter', () => document.body.classList.add('cursor-hover'));
+            el.addEventListener('mouseleave', () => document.body.classList.remove('cursor-hover'));
+        });
+
+
+        // --- Intersection Observer for Fade Up ---
+        const fadeUpElements = document.querySelectorAll('.fade-up');
+        const fadeObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if(entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                    fadeObserver.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.1 });
+        
+        fadeUpElements.forEach(el => fadeObserver.observe(el));
+
+
+        // --- Progress Bar Animation Observer ---
+        const progressBars = document.querySelectorAll('.progress-fill');
+        const progressObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if(entry.isIntersecting) {
+                    const el = entry.target;
+                    el.style.width = el.getAttribute('data-width');
+                    progressObserver.unobserve(el);
+                }
+            });
+        }, { threshold: 0.5 });
+
+        progressBars.forEach(bar => progressObserver.observe(bar));
+
+
+        // --- Counter Animation ---
+        const counters = document.querySelectorAll('.counter');
+        const counterObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if(entry.isIntersecting) {
+                    const counter = entry.target;
+                    const target = +counter.getAttribute('data-target');
+                    const duration = 1500; // ms
+                    const frameRate = 1000 / 60;
+                    const totalFrames = Math.round(duration / frameRate);
+                    let frame = 0;
+
+                    const updateCounter = () => {
+                        frame++;
+                        const progress = frame / totalFrames;
+                        // Ease out cubic
+                        const easeOut = 1 - Math.pow(1 - progress, 3);
+                        const current = target * easeOut;
+
+                        if (frame < totalFrames) {
+                            counter.innerText = Math.ceil(current).toLocaleString();
+                            requestAnimationFrame(updateCounter);
+                        } else {
+                            counter.innerText = target.toLocaleString();
+                        }
+                    };
+                    updateCounter();
+                    counterObserver.unobserve(counter);
+                }
+            });
+        }, { threshold: 0.5 });
+
+        counters.forEach(c => counterObserver.observe(c));
+
+
+        // --- Terminal Simulation Logic ---
+        const terminalLogs = document.getElementById('terminal-logs');
+        const statusIndicator = document.getElementById('terminal-status');
+
+        const sequences = {
+            highway: [
+                { text: "> [CCTV_NODE_42] Motion anomaly detected on Highway 4.", type: "warning" },
+                { text: "> Running YOLOv8 classification sequence...", type: "info" },
+                { text: "> [ALERT] Severe collision identified. Confidence: 94.2%", type: "error" },
+                { text: "> Mapping GPS footprint: Lat 34.0522, Lng -118.2437", type: "info" },
+                { text: "> Locating nearest active responder unit...", type: "info" },
+                { text: "> Dispatching AMB-12. ETA: 4m 12s.", type: "success" },
+                { text: "> Checking live hospital bed availability (Redis/PostgreSQL)...", type: "info" },
+                { text: "> GoldenHour General Hospital: Trauma Bed Secured.", type: "success" },
+                { text: "> Activating traffic preemption protocols along route.", type: "info" },
+                { text: "> [PIPELINE COMPLETE] Total latent execution: 3.2s.", type: "success" }
+            ],
+            severe: [
+                { text: "> [SENSOR_GRID] Acoustic trauma logged at Intersection 9.", type: "warning" },
+                { text: "> Cross-referencing with local CCTV feeds...", type: "info" },
+                { text: "> [CRITICAL] Multi-vehicle collision detected. 5+ potential victims.", type: "error" },
+                { text: "> Broadcasting mass casualty protocol...", type: "error" },
+                { text: "> Dispatching AMB-03, AMB-08, AMB-11. ETA: <5m.", type: "success" },
+                { text: "> Alerting nearest Level 1 Trauma Centers...", type: "info" },
+                { text: "> City General & Memorial Hospital pre-notified.", type: "success" },
+                { text: "> Overriding traffic grids to clear paths.", type: "info" },
+                { text: "> [PIPELINE COMPLETE] Total latent execution: 4.1s.", type: "success" }
+            ]
+        };
+
+        let demoTimeouts = [];
+
+        function resetTerminal() {
+            demoTimeouts.forEach(clearTimeout);
+            demoTimeouts = [];
+            terminalLogs.innerHTML = '<div class="terminal-line">> System initialized. Awaiting sensor input events...</div>';
+            statusIndicator.innerText = "SYSTEM ONLINE — ALL NODES ACTIVE";
+            statusIndicator.style.color = "#27c93f";
+        }
+
+        function runDemo(type) {
+            resetTerminal();
+            statusIndicator.innerText = "PROCESSING EMERGENCY...";
+            statusIndicator.style.color = "#ffbd2e";
+            
+            const seq = sequences[type];
+            let timeAcc = 0;
+            terminalLogs.innerHTML = ''; // clear initial log
+            
+            seq.forEach((log, index) => {
+                // Random delay between 400ms and 900ms per step
+                const delay = 400 + Math.random() * 500; 
+                timeAcc += delay;
+                
+                const id = setTimeout(() => {
+                    const div = document.createElement('div');
+                    div.className = `terminal-line ${log.type}`;
+                    div.innerText = log.text;
+                    terminalLogs.appendChild(div);
+                    // Auto scroll to bottom
+                    terminalLogs.scrollTop = terminalLogs.scrollHeight;
+                    
+                    if (index === seq.length - 1) {
+                        statusIndicator.innerText = "SYSTEM ONLINE — ALL NODES ACTIVE";
+                        statusIndicator.style.color = "#27c93f";
+                    }
+                }, timeAcc);
+                demoTimeouts.push(id);
+            });
+        }
+    </script>
+</body>
+</html>
